@@ -1,0 +1,868 @@
+/*
+ * onki — visual system
+ *
+ * Two faces: Japanese is set in its own reading face, everything else in the
+ * system's. And two voices: what you read or press is set normally, what only
+ * names or counts it is a label, in small, light, spaced capitals (`.label` and
+ * its list). The quiet of the second is what lets the first stand out.
+ *
+ * That reading face was Mincho — the Japanese serif, set like a book — and it
+ * was the wrong call for the one thing this app is for. Mincho's stroke
+ * modulation and its hooked, tapered terminals are what a fluent reader skims
+ * past and what a learner has to decode: the shapes drift from the ones taught,
+ * written and shown on every other screen. Gothic is the standard face for
+ * study material for that reason. Mincho survives in exactly one place, the
+ * wordmark, where nobody is reading anything — it is a seal, not a sentence.
+ *
+ * Colour is rationed. The ground is warm paper, the ink is near-black, and the
+ * single interactive accent is 朱色 shu-iro — the vermilion of a hanko seal.
+ * The five SRS stage colours appear at scale in exactly one place: the stage
+ * bar on the home screen. Everything else borrows them only as a 3px mark.
+ */
+
+:root {
+  --paper: #fbfaf8;
+  --paper-raised: #ffffff;
+  --paper-sunken: #f2efea;
+  --ink: #1b1b1f;
+  --ink-muted: #76757a;
+  --ink-faint: #939297;
+  --rule: #e6e3de;
+  --rule-strong: #d4d0c9;
+  --shu: #c1272d;
+  --shu-ink: #ffffff;
+  --shu-wash: #fdf2f1;
+
+  --apprentice: #dd0093;
+  --guru: #882d9e;
+  --master: #294ddb;
+  --enlightened: #0093dd;
+  --burned: #434343;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-jp: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic Medium", YuGothic, "Noto Sans JP", Meiryo, sans-serif;
+  --font-jp-mark: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", "Songti SC", serif;
+
+  /* Every screen, the sign-in and a session included, has these edges. */
+  --page: 640px;
+  --pad: 20px;
+  --radius: 10px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131418;
+    --paper-raised: #1c1e24;
+    --paper-sunken: #0e0f12;
+    --ink: #e9e7e3;
+    --ink-muted: #8c8b90;
+    --ink-faint: #6f6e74;
+    --rule: #2a2c32;
+    --rule-strong: #3a3d45;
+    --shu: #e2564c;
+    --shu-ink: #16110f;
+    --shu-wash: #241715;
+    /* Near-black is invisible on a dark ground: Burned inverts to bone. */
+    --burned: #c9c6c1;
+    --apprentice: #ff36ad;
+    --guru: #b45fd0;
+    --master: #5b7cf5;
+    --enlightened: #35b6f5;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------------------------------------------------------------- shell */
+
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding-top: var(--safe-top);
+}
+
+.screen { flex: 1; padding: 0 var(--pad) calc(var(--safe-bottom) + 96px); }
+/* The summary is the one screen you are sent to rather than one you choose, so
+   it arrives on the same rise as the answer that ended the session. */
+.screen--enter { animation: rise 260ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px var(--pad) 14px;
+}
+
+.wordmark {
+  font-family: var(--font-jp-mark);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.wordmark span { color: var(--shu); }
+
+/* The label voice: section names, tabs, counters, stages, small links. A few
+   words at most; never a sentence, a setting's name or a main button. */
+.label,
+.section__title,
+.tab,
+.linkbtn,
+.replay,
+.card__hint,
+.progress__legend,
+.stat__label,
+.stagebar .stagename,
+.stagehistory__key {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ---------------------------------------------------- signature: stage bar */
+
+.stagebar { margin: 4px 0 22px; }
+
+.stagebar__track {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--paper-sunken);
+}
+.stagebar__seg {
+  transition: flex-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  min-width: 0;
+}
+.stagebar__seg + .stagebar__seg { border-left: 1px solid var(--paper); }
+
+.stagebar__legend {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.stagebar__item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stagebar__count {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* A stage's name, with its colour in front. */
+.stagename { display: inline-flex; align-items: center; gap: 6px; }
+.stagename::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tier); }
+.stagename--slowed::before { width: 14px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed currentColor; }
+/* Five across a phone: the dot stands above its name there. */
+.stagebar__item .stagename { font-size: 10px; letter-spacing: 0.04em; flex-direction: column; align-items: flex-start; gap: 6px; }
+.stagebar__item { flex-direction: column-reverse; }
+.stagebar__rest { margin: 12px 0 0; }
+
+/* --------------------------------------------------------------- the hero */
+
+.hero { padding: 26px 0 6px; }
+.hero__value {
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.hero__value--none { color: var(--ink-faint); }
+.hero__caption { margin-top: 10px; color: var(--ink-muted); font-size: 15px; }
+
+/* --------------------------------------------------------------- controls */
+
+.cta {
+  display: block;
+  width: 100%;
+  padding: 17px 20px;
+  background: var(--shu);
+  color: var(--shu-ink);
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.cta:active { transform: scale(0.985); }
+.cta:disabled, .cta--unsure { background: var(--paper-sunken); color: var(--ink-faint); }
+.cta:disabled { cursor: default; }
+
+/*
+ * One accent, three intents, and the same box for all of them.
+ *
+ * Every button in the app is now one of four things and looks like exactly one
+ * of them: the vermilion solid is the single action a screen exists for (Start
+ * reviewing, Remembered, Next 20); the plain outline is a secondary action you
+ * may take; `--undo` recedes for the ones that take something away that costs
+ * only time to get back; `--danger` is the one that ends the session with the
+ * server. They used to be indistinguishable — "Save the remaining 340 clips"
+ * and "Sign out" were the same grey box in the same column — which meant the
+ * only way to tell a download from a sign-out was to read carefully on a phone,
+ * at night, with a thumb already moving.
+ */
+.ghost {
+  display: block;
+  width: 100%;
+  padding: 15px 20px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  text-align: center;
+  font-size: 15px;
+  color: var(--ink-muted);
+  transition: transform 110ms ease, background 110ms ease;
+}
+.ghost:active { background: var(--paper-sunken); transform: scale(0.985); }
+.ghost:disabled { color: var(--ink-faint); border-color: var(--rule); cursor: default; }
+
+/* Reversible removal: it recedes, because it is never the thing to do next. */
+.ghost--undo { color: var(--ink-faint); border-color: var(--rule); }
+
+/* The accent, hollow: same colour as the primary action, none of its weight. */
+.ghost--danger {
+  color: var(--shu);
+  border-color: color-mix(in srgb, var(--shu) 32%, var(--rule-strong));
+}
+.ghost--danger:active { background: var(--shu-wash); }
+
+/* Text that acts. The one in-list action ("Bring back") was an inline style on
+   a label; it is a control, so it is declared as one. */
+/* Its height is for the thumb, and takes no room. */
+.linkbtn { letter-spacing: 0.05em; color: var(--shu); padding: 12px 0; margin: -12px 0; }
+
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.stack--pair, .stack--after { margin: 22px 0; }
+.title { margin: 26px 0 22px; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+
+/* Working: a ring where the label was, in the same box. */
+button[aria-busy="true"] { position: relative; color: transparent !important; cursor: default; }
+button[aria-busy="true"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  border: 2px solid var(--ink-muted);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 700ms linear infinite;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
+.section { margin-top: 34px; }
+.section__head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.section__title { margin: 0; }
+
+/* ----------------------------------------------------------------- review */
+
+.review {
+  max-width: var(--page);
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--pad);
+  padding-top: var(--safe-top);
+}
+
+/*
+ * The queue, drawn honestly.
+ *
+ * Four weights, darkest to lightest: what you have answered, what is under your
+ * thumb, what is still coming, and the repeat a wrong answer has earned. Nothing
+ * is reserved any more, because nothing is owed in advance: a card you get right
+ * leaves, and only a mistake adds a mark.
+ */
+.progress { padding: 16px 0 0; }
+.progress__bar { display: flex; gap: 3px; }
+/* A tick changes meaning under your thumb rather than snapping to it: the mark
+   you just earned darkens in, the one ahead lightens as it becomes current. */
+.progress__tick { height: 3px; flex: 1; border-radius: 2px; background: var(--rule); transition: background-color 240ms ease; }
+.progress__tick--done { background: var(--ink-faint); }
+.progress__tick--fail { background: var(--shu); }
+.progress__tick--now { background: var(--ink); }
+/* Ahead of you: new material reads heavier than a review you have met before. */
+.progress__tick--new { background: var(--rule-strong); }
+.progress__tick--review { background: var(--rule); }
+.progress__tick--repeat { background: color-mix(in srgb, var(--shu) 30%, var(--rule)); }
+/* Defensive: the bar never runs past the queue now, but a mark with nothing
+   behind it should still draw as a mark rather than as a gap. */
+.progress__tick--held { background: color-mix(in srgb, var(--shu) 30%, var(--rule)); opacity: 0.45; }
+
+.progress__legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+}
+.progress__legend > span:first-child { color: var(--ink-muted); }
+
+/*
+ * One card replaces another; it does not simply become it.
+ *
+ * Grading swapped the whole face of the screen in a single frame — the answer
+ * you were reading and the next prompt occupied the same instant — which is the
+ * one moment in this app that felt like a page of results rather than a deck of
+ * cards. 190ms of rise is under the threshold where a transition starts to read
+ * as waiting, and it is the same curve and the same distance as the answer's.
+ */
+.card {
+  animation: rise 190ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 26px;
+  text-align: center;
+  /* Any language, any length: a word too long for the line breaks. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 24px 0;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.card__prompt {
+  font-size: clamp(21px, 5.4vw, 27px);
+  line-height: 1.4;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+/*
+ * Always in the same place. This used to say "New" for a new card and the
+ * deck's full name for everything else, so one card could announce itself two
+ * different ways in one sitting and a long deck name read as noise. Now the
+ * deck is named only when the session spans more than one, and under it a line
+ * that always says where the card stands. They were one line once, and with
+ * Slowed beside a stage and a deck name, it no longer fitted a phone.
+ */
+.card__hint {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+.card__standing { display: inline-flex; align-items: center; gap: 9px; }
+.card__kind { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+.card__kind::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--kind, var(--ink-faint));
+}
+.card__kind--new { --kind: var(--apprentice); }
+.card__kind--learning { --kind: var(--guru); }
+.card__kind--review { --kind: var(--master); }
+.card__kind--relearning { --kind: var(--shu); }
+/* Quieter than the deck: a state the card passes through, not a fact about it. */
+.card__slowed { border-left: 1px solid var(--rule-strong); padding-left: 9px; }
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  animation: rise 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+
+.answer__jp {
+  font-family: var(--font-jp);
+  font-size: clamp(29px, 8.2vw, 42px);
+  line-height: 1.55;
+  letter-spacing: 0.02em;
+  margin: 0;
+  /* A line ends between phrases, never inside a word. */
+  word-break: auto-phrase;
+  text-wrap: balance;
+  max-width: 100%;
+}
+.answer__latin {
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+
+/* The audio trace: a hairline that runs the exact length of the clip. It shows
+   how long the recording is, so you know whether a replay is worth it. */
+.trace { width: 88px; height: 2px; background: var(--rule); border-radius: 1px; overflow: hidden; }
+.trace__fill { height: 100%; width: 0; background: var(--shu); }
+.trace__fill--running { animation: trace linear forwards; }
+@keyframes trace { from { width: 0; } to { width: 100%; } }
+
+.replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px;
+}
+.replay .action__icon { width: 15px; height: 15px; }
+
+.grades {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-bottom: calc(var(--safe-bottom) + 16px);
+  /* In reach however long the card is. */
+  position: sticky;
+  bottom: 0;
+  padding-top: 8px;
+  background: var(--paper);
+}
+.grade {
+  padding: 19px 12px;
+  border-radius: var(--radius);
+  font-size: 15.5px;
+  font-weight: 550;
+  border: 1px solid var(--rule-strong);
+  transition: transform 110ms ease;
+}
+.grade:active { transform: scale(0.975); }
+/*
+ * Spent, or waiting on the server. The dim is on a transition longer than a
+ * healthy round trip, so a normal grade never visibly flickers and a slow one
+ * fades out under your thumb — feedback that scales itself to the connection
+ * without anything having to measure it.
+ */
+.grade:disabled { opacity: 0.5; cursor: default; transition: opacity 300ms ease; }
+
+/*
+ * Three answers, all of them real choices, told apart by colour. The colours are
+ * the stages', for where each one sends the card: Forgot back towards Apprentice,
+ * Easy on towards Enlightened. Remembered, pressed most, is the filled one.
+ * Mixed with ink: neat, the stage colours are for small marks on a chart.
+ */
+.grade--forgot {
+  border-color: color-mix(in srgb, var(--apprentice) 38%, var(--rule-strong));
+  color: color-mix(in srgb, var(--apprentice) 72%, var(--ink));
+  background: color-mix(in srgb, var(--apprentice) 5%, var(--paper));
+}
+.grade--easy {
+  border-color: color-mix(in srgb, var(--enlightened) 38%, var(--rule-strong));
+  color: color-mix(in srgb, var(--enlightened) 72%, var(--ink));
+  background: color-mix(in srgb, var(--enlightened) 5%, var(--paper));
+}
+.grade--got { background: var(--shu); border-color: var(--shu); color: var(--shu-ink); }
+
+/*
+ * Three grades, left to right in increasing ease, with the common one in the
+ * middle where the thumb already is. Easy used to be a long-press, which iOS
+ * Safari never fires — so on the only device this app runs on it did not exist.
+ */
+.grades--three { grid-template-columns: 1fr 1.3fr 1fr; }
+.grades--three .grade { padding: 19px 6px; font-size: 14.5px; }
+
+/*
+ * Where each grade sends the card. Small, data-set and half-faded, so it is there
+ * for the glance before an Easy and invisible otherwise; the padding gives back
+ * what the extra line takes, so the buttons do not grow to carry it.
+ */
+.grades--timed .grade { padding: 13px 6px 12px; }
+.grade__wait {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+/*
+ * Leaving and reaching backwards are different acts, so they do not look alike.
+ * End session is a plain outline that recedes, since it is the one you want to
+ * be sure about. Undo exists only when there is a grade to take back, and wears
+ * a wash of the accent, so its arrival after a tap is something you notice.
+ */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding-bottom: calc(var(--safe-bottom) + 16px);
+  /* In reach however long the card is. */
+  position: sticky;
+  bottom: 0;
+  padding-top: 8px;
+  background: var(--paper);
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 17px 10px;
+  border-radius: var(--radius);
+  font-size: 14.5px;
+  font-weight: 550;
+  border: 1px solid var(--rule);
+  color: var(--ink-muted);
+  transition: transform 110ms ease, opacity 110ms ease;
+}
+.action:active { transform: scale(0.975); }
+.action__icon { width: 16px; height: 16px; flex: none; }
+.action--end { background: transparent; }
+.action--undo {
+  grid-column: 2;
+  background: var(--shu-wash);
+  border-color: color-mix(in srgb, var(--shu) 40%, var(--rule-strong));
+  color: color-mix(in srgb, var(--shu) 82%, var(--ink));
+}
+.action--undo:disabled { opacity: 0.6; }
+
+/* ------------------------------------------------------------------ charts */
+
+.forecast { display: flex; align-items: flex-end; gap: 3px; height: 92px; }
+.forecast__col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
+.forecast__bar { background: color-mix(in srgb, var(--ink-faint) 70%, var(--paper)); border-radius: 2px 2px 0 0; min-height: 2px; }
+.forecast__bar--today { background: var(--shu); }
+.forecast__axis { display: flex; justify-content: space-between; margin-top: 8px; }
+
+.heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); grid-auto-columns: 1fr; gap: 3px; }
+/* Half a year on a phone, a whole one where there is room. */
+.heatmap__cell:nth-child(-n+182) { display: none; }
+.heatmap__cell { aspect-ratio: 1; border-radius: 2px; background: var(--paper-sunken); }
+
+.stagehistory { position: relative; display: flex; height: 96px; width: 100%; align-items: stretch; border-radius: 4px; overflow: hidden; }
+/* Paper-coloured so it reads over every band, light or dark, without a sixth colour. */
+.stagehistory__slowed { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stagehistory__slowed polyline {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.stagehistory__key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; }
+.stagehistory__col { flex: 1; display: flex; flex-direction: column-reverse; min-width: 0; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 18px 12px; }
+.stat__value { font-size: 25px; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.stat__label { margin-top: 3px; }
+
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.item__jp { word-break: auto-phrase; font-family: var(--font-jp); font-size: 17px; letter-spacing: 0.02em; }
+.item__en { font-size: 13px; color: var(--ink-faint); margin-top: 2px; }
+.item__meta { font-size: 12px; line-height: 1.5; color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+
+.tier-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--tier); margin-right: 7px; vertical-align: middle; }
+
+/* ------------------------------------------------------------------- misc */
+
+.tabs {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 12px calc(var(--safe-bottom) + 8px);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--rule);
+}
+.tab {
+  flex: 1;
+  max-width: 140px;
+  padding: 7px 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  text-align: center;
+  border-radius: 7px;
+}
+.tab__icon { width: 20px; height: 20px; display: block; }
+.tab--on { color: var(--ink); background: var(--paper-sunken); }
+
+.field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.field__body { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+.field__hint { font-size: 13px; color: var(--ink-muted); }
+.field__control { display: flex; flex: none; gap: 8px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.section__action { margin-top: 16px; }
+.login__field { display: grid; gap: 6px; font-size: 15px; font-weight: 500; }
+.login__field input {
+  width: 100%; padding: 15px 16px; font-size: 16px;
+  background: var(--paper-raised); color: var(--ink);
+  border: 1px solid var(--rule-strong); border-radius: var(--radius);
+}
+
+/* A deck is one thing: its name and switch, and its own number under them. */
+.deck { border-bottom: 1px solid var(--rule); }
+.deck .field { border-bottom: 0; }
+.deck .field + .field { min-height: 0; padding-top: 0; color: var(--ink-muted); }
+.deck--off .field__body { color: var(--ink-muted); }
+
+.ghost--inline { display: inline-block; width: auto; padding: 8px 16px; flex: none; }
+
+/* The introduction: read once, then only from Settings. */
+.intro { margin: 0 0 18px; color: var(--ink-muted); }
+.field + .intro { margin-top: 18px; }
+.intro--answer { min-height: 3em; margin: 0; font-size: 15px; text-align: center; }
+.title--centre { margin: 0; }
+code { font-size: 0.92em; color: var(--ink); }
+.sample { display: flex; min-height: 250px; margin-bottom: 10px; background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); }
+.sample .card { width: 100%; padding: 24px var(--pad); }
+.grades--sample { transition: opacity 200ms ease; }
+.grades--sample .grades { position: static; padding-bottom: 12px; }
+.grades--sample .grade[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.grades--waiting { opacity: 0; }
+.field--place { flex-wrap: nowrap; }
+.field--place .tab__icon { flex: none; color: var(--ink-muted); }
+
+/* Read once, by whoever has no deck yet. */
+.help { font-size: 15px; color: var(--ink-muted); }
+.help summary { padding: 10px 0; color: var(--shu); font-weight: 500; cursor: pointer; }
+.help summary { display: flex; align-items: center; gap: 6px; list-style: none; }
+.help summary::-webkit-details-marker { display: none; }
+.help summary::after { content: ''; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.help[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.help ol { margin: 6px 0 12px; padding-left: 20px; }
+.help li { margin-bottom: 6px; }
+.help p { margin: 0; }
+.help a { color: var(--shu); }
+
+/* The controls of Settings: one height, one border, one corner. */
+.switch { width: 46px; height: 28px; padding: 3px; border-radius: 14px; background: var(--rule-strong); transition: background 180ms ease; flex: none; }
+.switch[data-checked] { background: var(--shu); }
+.switch[data-disabled] { opacity: 0.5; }
+.switch__thumb { display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.switch__thumb[data-checked] { transform: translateX(18px); }
+
+.stepper, .choice { display: flex; align-items: center; height: 44px; background: var(--paper-raised); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+.stepper:focus-within { border-color: var(--shu); }
+.stepper__button { display: grid; place-items: center; width: 44px; height: 100%; padding: 0; color: var(--ink-muted); }
+.stepper__button:active { background: var(--paper-sunken); }
+.stepper__button[data-disabled] { color: var(--ink-faint); cursor: default; }
+.stepper__value { width: 36px; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: center; }
+
+.choice { gap: 8px; padding: 0 10px 0 14px; }
+.choice__icon { display: grid; color: var(--ink-muted); }
+.choice__place { z-index: 30; }
+.choice__list {
+  min-width: max(150px, var(--anchor-width));
+  max-height: min(320px, var(--available-height));
+  overflow-y: auto;
+  padding: 5px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.14);
+  transform-origin: var(--transform-origin);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.choice__list:focus-visible { outline: 0; }
+.choice__list[data-starting-style], .choice__list[data-ending-style] { opacity: 0; transform: scale(0.97); }
+.choice__item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 0 10px; border-radius: 8px; outline: 0; font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; }
+.choice__item[data-highlighted] { background: var(--paper-sunken); }
+.choice__tick { display: grid; color: var(--shu); }
+
+/*
+ * The only alert in the app, and it exists because the alternative was a screen
+ * that had simply stopped: a lost connection mid-session used to look exactly
+ * like a frozen app, and the fix for a frozen app is to force-quit it.
+ *
+ * It sits in the page and pushes the screen down, except over a session, where
+ * there is no room to push into — the review screen is sized to the viewport
+ * and everything it holds is already reachable by thumb. There it floats, and
+ * covers the queue bar for as long as it is up: a queue you cannot add to is
+ * the less useful of the two things to be reading.
+ */
+.offline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 11px var(--pad);
+  background: var(--shu-wash);
+  color: var(--shu);
+  border-bottom: 1px solid color-mix(in srgb, var(--shu) 22%, transparent);
+  font-size: 14px;
+  font-weight: 500;
+  animation: drop 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
+
+.offline--float {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  padding-top: calc(var(--safe-top) + 11px);
+}
+
+/* Over the page: the setting that failed may be far from the top. */
+.notice--float { position: fixed; z-index: 20; left: var(--pad); right: var(--pad); bottom: calc(var(--safe-bottom) + 84px); max-width: calc(var(--page) - 2 * var(--pad)); margin: 0 auto; background: var(--paper-raised); box-shadow: 0 10px 30px rgb(0 0 0 / 0.14); }
+.notice--inline { margin-bottom: 12px; text-align: left; }
+.notice { padding: 13px 15px; border-radius: var(--radius); font-size: 13.5px; line-height: 1.45; background: var(--shu-wash); color: var(--shu); border: 1px solid color-mix(in srgb, var(--shu) 22%, transparent); white-space: pre-wrap; }
+.notice--quiet { background: var(--paper-sunken); color: var(--ink-muted); border-color: var(--rule); }
+
+.centre { max-width: var(--page); margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--pad); gap: 22px; }
+
+.promo { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; }
+.promo__arrow { font-size: 13px; color: var(--ink-muted); text-align: right; }
+
+/* --------------------------------------------------------- placeholders */
+
+/*
+ * A block standing where a value will be, and the reason it is invisible at
+ * first.
+ *
+ * This screen paints from the last payload the device saw, so a placeholder is
+ * needed in exactly two places: a cold start with nothing cached, and a cached
+ * number that must not be asserted until the server has agreed with it. In both
+ * the wait is a couple of hundred milliseconds — the round trip to Germany —
+ * and a placeholder that flashed for that long would be worse than the blank
+ * screen it replaced, because a flicker is noticed and a still frame is not.
+ *
+ * So it fades in on a delay: for the first fifth of a second there is nothing
+ * there at all, and a normal open replaces it with the real number before it
+ * has ever been seen. Only an open slow enough to be worth explaining ever
+ * shows one. The delay is here rather than in a `setTimeout` because a timer
+ * that has to be cleared on unmount is a timer that eventually is not.
+ */
+.skel {
+  display: inline-block;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: var(--paper-sunken);
+  opacity: 0;
+  animation: skel-in 240ms ease-out 200ms forwards, breathe 1.6s ease-in-out 440ms infinite;
+}
+
+/* Sized to the 64px hero digits, and centred in the box they leave behind. */
+.skel--hero { display: block; width: 88px; height: 44px; margin: 10px 0; border-radius: 6px; }
+
+@keyframes skel-in { to { opacity: 1; } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* ------------------------------------------------------------ updating */
+
+/*
+ * The app opens on the numbers it last saw and asks for the current ones. Until
+ * they arrive, the old ones are faded, with a light passing over them, and a
+ * vermilion hairline runs under the header: the same mark the audio trace makes,
+ * because it says the same thing, that something is under way.
+ *
+ * Faded and not hidden. They are nearly always right, and a blank screen on
+ * every open is what the cache was built to end.
+ *
+ * The fade is a mask whose depth is a registered property, so it can ease back
+ * to full ink when the answer lands. A browser without `@property` snaps.
+ */
+@property --ink-depth { syntax: '<number>'; inherits: true; initial-value: 1; }
+
+.app { --ink-depth: 1; transition: --ink-depth 420ms ease-out; }
+.app--updating { --ink-depth: 0.28; }
+
+.hero, .stagebar {
+  --veil: linear-gradient(100deg,
+    rgb(0 0 0 / var(--ink-depth)) 38%, #000 50%, rgb(0 0 0 / var(--ink-depth)) 62%);
+  -webkit-mask: var(--veil) 100% 0 / 300% 100% no-repeat;
+  mask: var(--veil) 100% 0 / 300% 100% no-repeat;
+}
+.app--updating .hero, .app--updating .stagebar { animation: sweep 1.3s ease-in-out infinite; }
+/* A placeholder is faint already and breathes by itself: faded again, it was gone in the dark. */
+[aria-busy="true"] .hero, .hero[aria-busy="true"] { -webkit-mask: none; mask: none; }
+@keyframes sweep {
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+.topbar { position: relative; overflow: hidden; }
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 38%;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, var(--shu));
+  opacity: 0;
+  transform: translateX(-100%);
+  transition: opacity 260ms ease-out;
+}
+.app--updating .topbar::after { opacity: 1; animation: run 1.3s ease-in-out infinite; }
+@keyframes run { to { transform: translateX(264%); } }
+
+/* ------------------------------------------------------------ phone */
+
+@media (max-width: 359px) {
+  .stagebar__legend { gap: 5px; }
+  .stagebar__item .stagename { font-size: 9px; letter-spacing: 0.02em; }
+  .stagebar__count { font-size: 16px; }
+}
+
+/* ------------------------------------------------------------ laptop */
+
+/* With room, the tabs join the header and stay there, and paired buttons sit side by side. */
+@media (min-width: 700px) {
+  .topbar { position: sticky; top: 0; z-index: 10; align-items: center; background: var(--paper); }
+  .topbar .label { margin-left: auto; }
+  .tabs { position: static; padding: 0; border: 0; background: none; backdrop-filter: none; }
+  .tab { flex: none; padding: 9px 14px; font-size: 11px; }
+  .tab__icon { display: none; }
+  .screen { padding-bottom: 64px; }
+  .notice--float { bottom: 24px; }
+  .heatmap__cell:nth-child(-n+182) { display: block; }
+  .stack--pair { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /*
+   * Named explicitly, because the blanket rule above is the wrong cure here: a
+   * 1.6s pulse compressed to 0.01ms is not a stilled animation, it is a strobe.
+   */
+  .skel { animation: none !important; opacity: 1; }
+  button[aria-busy="true"]::before { animation: turn 2s linear infinite !important; }
+  /* Likewise: the fade alone still says it, with nothing moving. */
+  .app--updating .hero, .app--updating .stagebar, .app--updating .topbar::after { animation: none !important; }
+}

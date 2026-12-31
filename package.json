@@ -1,0 +1,23 @@
+{
+  "name": "onki",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "start": "npm run build && node server/dist/server/src/index.js",
+    "set-password": "tsx server/src/set-password.ts",
+    "import": "tsx server/src/cli.ts",
+    "build": "npm run build --workspace=web && npm run build --workspace=server",
+    "dev": "npm run dev --workspace=server & npm run dev --workspace=web"
+  },
+  "overrides": {
+    "glob": "^15.0.20"
+  }
+}
