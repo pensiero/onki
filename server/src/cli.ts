@@ -3,7 +3,7 @@
  * media directory, with no server and no UI, so the riskiest parsing work can
  * be verified against a real export before anything is built on top of it.
  *
- *   npm run import -- apkg/jap4.apkg
+ *   npm run import -- my-deck.apkg
  */
 import { readFileSync } from 'node:fs';
 import { importApkg, ApkgError } from './importer.js';

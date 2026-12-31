@@ -5,7 +5,7 @@ import type { ParsedNotetype } from './apkg/parse.js';
  * Turns a note's raw `\x1f`-separated fields into what the review screen shows.
  *
  * The field order is taken from the Anki template and preserved exactly — for
- * the Pimsleur note type that means the answer shows Kanji before the romaji
+ * one deck's note type that means the answer shows Kanji before the romaji
  * reading, because that is what the template says.
  */
 

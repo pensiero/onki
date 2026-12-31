@@ -28,4 +28,9 @@ npm-debug.log*
 # Scratch
 tmp/
 scratch/
+
+# The owner's own: the work list, and decks, which are bought
+/TRACKER.json
 /TRACKER.html
+/apkg/
+*.apkg

@@ -33,7 +33,7 @@ ENV NODE_ENV=production \
 # Patched, then emptied of what nothing here runs. A package that is not in the
 # image cannot be exploited in it, and most of what a scan finds is in Debian's
 # own tools rather than in anything onki uses. What stays: node, tini, a shell
-# and tar, which is what `kubectl cp` needs to take a copy of the database. CA
+# and tar, which is how a copy of the database is taken out. CA
 # certificates are not installed because Node carries its own.
 #
 # One command, because a file removed in a later layer is still in the image.

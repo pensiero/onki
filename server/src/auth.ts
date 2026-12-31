@@ -15,7 +15,7 @@ import '@fastify/cookie'; // type augmentation for request.cookies / reply.setCo
  * The hash has the form  scrypt$<N>$<r>$<p>$<saltB64>$<hashB64>. It comes from
  * `npm run set-password`, which keeps it in the database, or from
  * ONKI_PASSWORD_HASH, which wins and is made by `npm run hash-password` — the
- * plaintext never leaves the laptop and never reaches the cluster.
+ * plaintext never leaves the laptop and never reaches the server.
  *
  * With neither there is no sign-in, and the server answers only the computer it
  * runs on. Setting a password is what opens it to anything else.

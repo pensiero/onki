@@ -1,5 +1,5 @@
 /**
- * Turns the plaintext in .secret into the hash that ships to the cluster.
+ * Turns the plaintext in .secret into the hash that the server is given.
  *   npm run hash-password -- "$(cat ../.secret)"
  */
 import { hashPassword } from './auth.js';

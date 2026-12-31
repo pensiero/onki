@@ -757,7 +757,7 @@ code { font-size: 0.92em; color: var(--ink); }
  * This screen paints from the last payload the device saw, so a placeholder is
  * needed in exactly two places: a cold start with nothing cached, and a cached
  * number that must not be asserted until the server has agreed with it. In both
- * the wait is a couple of hundred milliseconds — the round trip to Germany —
+ * the wait is a couple of hundred milliseconds — the round trip to the server —
  * and a placeholder that flashed for that long would be worse than the blank
  * screen it replaced, because a flicker is noticed and a still frame is not.
  *

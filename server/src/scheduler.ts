@@ -725,7 +725,7 @@ function settleDifficulty(row: CardRow, grade: Grade, difficulty: number, today:
  * The lapse ten minutes earlier has already been charged. Charging the repeat as
  * well made one bad minute cost two steps of difficulty, and FSRS's steps are
  * large near the top: 7.4 → 9.1 for the lapse, 9.1 → 9.7 for the repeat. The
- * production log found the Pimsleur V cards stuck at 9.1–9.9 were exactly the
+ * production log found the one deck's cards stuck at 9.1–9.9 were exactly the
  * ones that had also missed a repeat (DECISIONS §24). It was also one-sided:
  * `recoverDifficulty` already refuses to credit a same-day Remembered, on the
  * grounds that one sitting proves nothing, and that argument does not change
@@ -975,7 +975,7 @@ export function attemptStands(attemptId: string): boolean {
  *
  * A card never shown has no stage. Counting it as Apprentice made Apprentice
  * whatever the import size happened to be: on 31 October, 265 of the 290
- * "Apprentice" cards were Pimsleur V cards nobody had seen, and the bar could
+ * "Apprentice" cards were one deck's cards nobody had seen, and the bar could
  * not tell being learned from not begun. Those are `notStartedCount` now.
  */
 export function stageCounts(): Record<StageName, number> {

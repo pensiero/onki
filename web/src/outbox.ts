@@ -67,7 +67,7 @@ export function waitingAnswers(): number {
 /**
  * Whether a failure means "the server did not get to say".
  *
- * Zero is no connection. The 502–530 range is Traefik or Cloudflare speaking for
+ * Zero is no connection. The 502–530 range is a proxy speaking for
  * an app that is not there, which is what every deploy looks like for a few
  * seconds. Anything else is an answer, and is treated as one.
  */

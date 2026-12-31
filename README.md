@@ -105,5 +105,5 @@ web/      React and Vite
 `npm run import -- <file.apkg>` adds a deck without the app. `npm run build`
 checks the types and builds both.
 
-Some comments mention `DECISIONS.md` or `DEPLOY.md`: the author's own notes,
-which a shared copy does not include.
+`CLAUDE.md` has the rules that are easy to break without noticing, `DECISIONS.md`
+why things are as they are, and `DEPLOY.md` how a release is built and checked.

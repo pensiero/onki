@@ -193,7 +193,7 @@ app.get('/api/offline', async () => buildOfflinePack());
 app.get('/api/waiting', async () => {
   const due = dueCount();
   const fresh = newRemainingToday();
-  // The sentence comes with the counts, from the same function the CronJob uses,
+  // The sentence comes with the counts, from the same function the daily call uses,
   // so the worker never has to compose one of its own.
   return { due, new: fresh, total: due + fresh, title: reminderTitle(due, fresh) };
 });
@@ -412,13 +412,13 @@ app.post<{ Body: { endpoint: string } }>('/api/push/unsubscribe', async (request
 
 // ----------------------------------------------------------------- internal
 
-/** Called once a day by a Kubernetes CronJob. */
+/** Called once a day by whatever schedules it. */
 app.post('/internal/notify', async () => sendDailyReminder());
 
 /**
  * Produces a consistent snapshot for restic.
  *
- * The backup CronJob mounts the PVC read-only and would otherwise copy a live
+ * Whatever makes the backup reads the volume and would otherwise copy a live
  * SQLite file mid-write. VACUUM INTO writes a clean, self-consistent database,
  * and we verify it opens and passes an integrity check before reporting
  * success — because the lesson from the backup-db postmortem is to verify the

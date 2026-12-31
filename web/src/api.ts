@@ -27,7 +27,7 @@ const TIMEOUT_MS = 10_000;
 const GRADE_TIMEOUT_MS = 4_000;
 
 /**
- * Whether the last request actually reached Germany.
+ * Whether the last request actually reached the server.
  *
  * `navigator.onLine` answers a weaker question — it is true on a phone attached
  * to a hotel wifi with no route out, which is exactly where this app gets used.

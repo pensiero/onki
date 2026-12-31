@@ -36,7 +36,7 @@ type Mode =
 
 export default function App() {
   // Every screen starts from the last state this device saw, so a tab change
-  // and a cold start paint at once instead of after a round trip to Germany.
+  // and a cold start paint at once instead of after a round trip to the server.
   const cachedHome = readCache<HomeState>('home');
   const [signedIn, setSignedIn] = useState<boolean | null>(cachedHome ? true : null);
   const [tab, setTab] = useState<Tab>(tabInUrl);
@@ -336,7 +336,7 @@ export default function App() {
 /**
  * A flag that, once up, stays up long enough to be seen.
  *
- * The round trip to Germany is a couple of hundred milliseconds on a good
+ * The round trip to the server is a couple of hundred milliseconds on a good
  * connection. An animation cut off there is a flicker, which reads as a fault
  * rather than as work being done. Only the look of the screen waits for this:
  * the numbers change the moment they arrive, and the button works throughout.

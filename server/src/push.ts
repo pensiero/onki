@@ -49,7 +49,7 @@ export function removeSubscription(endpoint: string): void {
 /**
  * The sentence, in one place.
  *
- * Composed here and read from two: the CronJob that sends the push, and
+ * Composed here and read from two: the daily call that sends the push, and
  * /api/waiting, which the service worker asks for the live counts before it
  * draws anything. Both must say the same thing about the same numbers — the
  * worker had its own copy of this for one revision, which is a wording that

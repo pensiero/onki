@@ -2,7 +2,7 @@
  * Last-known state, kept on the device.
  *
  * Every screen in this app is one small JSON document behind one round trip to
- * Germany. The round trip is not the problem — the server answers in under two
+ * the server. The round trip is not the problem — the server answers in under two
  * milliseconds — but painting *nothing* until it lands is: opening the app or
  * changing tab showed a blank screen or "Loading…" for the whole flight time.
  *

@@ -60,7 +60,7 @@ const KIND_LABEL: Record<CardState, string> = {
 };
 
 /**
- * "Pimsleur Japanese V - Sentences + Premium Audio" is a filename, not a label.
+ * "Japanese V - Sentences + Premium Audio" is a filename, not a label.
  * The deck's identity is the part before the dash, and only the leaf of an
  * Anki `a::b::c` path is meaningful here.
  */
